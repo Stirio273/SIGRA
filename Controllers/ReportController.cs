@@ -99,4 +99,22 @@ public class ReportController : ControllerBase
 
         return Ok(result);
     }
+
+    // Nombre de tickets escaladés (statut Redirected)
+    [HttpGet("tickets-escalades")]
+    public async Task<IActionResult> GetTicketsEscaladesCount()
+    {
+        var count = await _reportService.GetTicketsEscaladesCountAsync();
+
+        return Ok(new { count });
+    }
+
+    // Nombre de tickets rejetés (statut Rejected)
+    [HttpGet("tickets-rejetes")]
+    public async Task<IActionResult> GetTicketsRejetesCount()
+    {
+        var count = await _reportService.GetTicketsRejetesCountAsync();
+
+        return Ok(new { count });
+    }
 }

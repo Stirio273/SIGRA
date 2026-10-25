@@ -56,4 +56,14 @@ public class ReportService : IReportService
         var lastTwoWeeks = await _reportRepository.GetLastTwoWeeksAsync();
         return lastTwoWeeks;
     }
+
+    public async Task<int> GetTicketsEscaladesCountAsync()
+    {
+        return await _reportRepository.GetTicketsEscaladesCountAsync();
+    }
+
+    public async Task<int> GetTicketsRejetesCountAsync()
+    {
+        return await _reportRepository.GetTicketsRejetesCountAsync();
+    }
 }

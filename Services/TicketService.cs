@@ -467,8 +467,8 @@ public class TicketService : ITicketService
 
                 if (ticket.DeadlineResolution != null)
                 {
-                    ticket.DeadlineResolution = await _businessTimeCalculator
-                    .AddBusinessTimeAsync((DateTime)ticket.DeadlineResolution, pauseDuration);
+                    ticket.DeadlineResolution = (await _businessTimeCalculator
+                    .AddBusinessTimeAsync((DateTime)ticket.DeadlineResolution, pauseDuration)).ToUniversalTime();
                 }
             }
         }

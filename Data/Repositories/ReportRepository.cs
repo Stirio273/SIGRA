@@ -1,5 +1,6 @@
 using System.Globalization;
 using Microsoft.EntityFrameworkCore;
+using SIGRA.Data.Enums;
 using SIGRA.Data.Models;
 
 namespace SIGRA.Data.Repositories;
@@ -304,5 +305,19 @@ public sealed class ReportRepository : IReportRepository
             SlaRateEvolution = slaRateEvolution,
             TicketCountEvolution = ticketCountEvolution
         };
+    }
+
+    public async Task<int> GetTicketsEscaladesCountAsync()
+    {
+        return await _context.Tickets
+            .AsNoTracking()
+            .CountAsync(x => x.IdStatut == (int)TicketStatus.Redirected);
+    }
+
+    public async Task<int> GetTicketsRejetesCountAsync()
+    {
+        return await _context.Tickets
+            .AsNoTracking()
+            .CountAsync(x => x.IdStatut == (int)TicketStatus.Rejected);
     }
 }

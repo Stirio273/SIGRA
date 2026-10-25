@@ -23,4 +23,8 @@ public interface IReportRepository
         DateTime to);
 
     Task<LastTwoWeeksReportDto> GetLastTwoWeeksAsync();
+
+    Task<int> GetTicketsEscaladesCountAsync();
+
+    Task<int> GetTicketsRejetesCountAsync();
 }
