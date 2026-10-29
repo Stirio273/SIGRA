@@ -142,7 +142,7 @@ builder.Services.AddCors(options =>
     options.AddPolicy(name: "sigra-client",
         policy =>
         {
-            policy.WithOrigins("http://localhost:5173")
+            policy.WithOrigins("http://localhost:5173", "http://localhost:4173")
                   .AllowAnyHeader()
                   .AllowAnyMethod()
                   .AllowCredentials();
