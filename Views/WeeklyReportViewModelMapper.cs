@@ -38,7 +38,7 @@ public class WeeklyReportViewModelMapper
             WeekStartFormatted = data.WeekStart.ToString("dd/MM/yyyy"),
             WeekEndFormatted = data.WeekEnd.ToString("dd/MM/yyyy"),
             TotalTicketsCreated = data.WeeklyRequests.Total,
-            TotalTicketsClosed = data.WeeklyRequests.Total,
+            TotalTicketsClosed = data.WeeklyRequests.TotalClosed,
             SlaRespectedPercent = slaPercent,
             MeanResolutionTimeHours = data.MeanResolutionTime.MeanTime,
             ChartDataJson = JsonSerializer.Serialize(chartData),

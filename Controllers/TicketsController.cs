@@ -326,7 +326,7 @@ public class TicketsController : ControllerBase
             ? new TicketTechnicienResponse(t.IdTechnicienAssigneNavigation.IdUtilisateur, t.IdTechnicienAssigneNavigation.Nom, t.IdTechnicienAssigneNavigation.Prenom, t.IdTechnicienAssigneNavigation.Email, t.IdTechnicienAssigneNavigation.UserGuid)
             : null,
         t.DemandeurEmail,
-        t.DemandeurDirection,
+        t.EmailsSources?.FirstOrDefault(e => e.EstEmailInitial)?.Objet,
         t.DateCloture?.ToLocalTime(),
         t.DureeSla,
         t.DeadlineResolution?.ToLocalTime(),

@@ -648,7 +648,7 @@ builder.Services.AddHangfireServer();
 
 `Services/BackgroundServices/` — `BackgroundService` subclasses, `namespace SIGRA.Services` (not `.BackgroundServices`).
 
-- `ImapPollingService` — loop with `Task.Delay(TimeSpan.FromMinutes(interval), stoppingToken)`; interval from `Imap:PollingIntervalMinutes` (default 5).
+- `ImapPollingService` — sync loop; interval from `Imap:PollingIntervalMinutes` (default 5, values ≤ 0 fall back to 5). The value is re-read on every cycle and the wait is woken by `IConfiguration.GetReloadToken()`, so editing `appsettings.json` takes effect without a restart (measured from the last sync).
 - `ReportBackgroundService` — weekly PDF, runs Monday 08:00, resolves scoped services via `IServiceScopeFactory`, uses a unique constraint on `rapports` as an anti-duplicate guard.
 
 ### SignalR

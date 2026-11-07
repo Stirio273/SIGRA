@@ -10,6 +10,8 @@ public class WeeklyRequestsReportDto
     public DateTime To { get; set; }
     public List<WeeklyRequestsEntryDto> Entries { get; set; } = new();
     public int Total { get; set; }
+
+    public int TotalClosed { get; set; }
     public int TotalSlaReached { get; set; }
 }
 

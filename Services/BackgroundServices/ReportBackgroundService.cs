@@ -65,7 +65,7 @@ public class ReportBackgroundService : BackgroundService
         var htmlBuilder = scope.ServiceProvider.GetRequiredService<IWeeklyReportHtmlBuilder>();
         var emailService = scope.ServiceProvider.GetRequiredService<IEmailService>();
 
-        var weekStart = GetCurrentOrLastMonday();
+        var weekStart = GetLastWeekMonday();
         var weekEnd = weekStart.AddDays(7);
 
         // Protection anti-doublon — même avec plusieurs instances
@@ -128,10 +128,11 @@ public class ReportBackgroundService : BackgroundService
         return nextRun - now;
     }
 
-    private static DateTime GetCurrentOrLastMonday()
+    // Lundi de la dernière semaine écoulée (le rapport couvre la semaine précédente, pas la semaine en cours)
+    private static DateTime GetLastWeekMonday()
     {
         var now = DateTime.Now;
         var diff = (7 + (now.DayOfWeek - DayOfWeek.Monday)) % 7;
-        return now.Date.AddDays(-diff);
+        return now.Date.AddDays(-diff - 7);
     }
 }

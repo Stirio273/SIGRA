@@ -110,7 +110,7 @@ public record TicketResponse(
     TicketStatutResponse Statut,
     TicketTechnicienResponse? TechnicienAssigne,
     string DemandeurEmail,
-    string DemandeurDirection,
+    string? Subject,
     DateTime? DateCloture,
     decimal DureeSla,
     DateTime? DeadlineResolution,

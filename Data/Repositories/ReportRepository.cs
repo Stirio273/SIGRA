@@ -91,6 +91,7 @@ public sealed class ReportRepository : IReportRepository
             To = to,
             Entries = entries,
             Total = tickets.Count,
+            TotalClosed = tickets.Count(x => x.DateCloture != null),
             TotalSlaReached = tickets.Count(x => x.DateCloture != null && x.DateCloture <= x.DeadlineResolution)
         };
 

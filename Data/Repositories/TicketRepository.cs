@@ -54,7 +54,8 @@ public sealed class TicketRepository : ITicketRepository
                 Objet = e.Objet,
                 CorpsEmail = e.CorpsEmail,
                 DateReception = e.DateReception,
-                PiecesJointes = e.PiecesJointes
+                PiecesJointes = e.PiecesJointes,
+                EstEmailInitial = e.EstEmailInitial
             }).ToList(),
             ExclureConnaissancesIa = t.ExclureConnaissancesIa
         }).FirstOrDefaultAsync();
@@ -114,7 +115,7 @@ public sealed class TicketRepository : ITicketRepository
                 Statut: new TicketStatutResponse(t.IdStatutNavigation.IdStatut, t.IdStatutNavigation.Libelle, false),
                 TechnicienAssigne: t.IdTechnicienAssigneNavigation == null ? null : new TicketTechnicienResponse(t.IdTechnicienAssigneNavigation.IdUtilisateur, "", "", t.IdTechnicienAssigneNavigation.Email, Guid.Empty),
                 DemandeurEmail: t.DemandeurEmail,
-                DemandeurDirection: t.DemandeurDirection,
+                Subject: t.EmailsSources.Where(e => e.EstEmailInitial).Select(e => e.Objet).FirstOrDefault(),
                 DateCloture: t.DateCloture,
                 DureeSla: t.DureeSla,
                 DeadlineResolution: t.DeadlineResolution,
