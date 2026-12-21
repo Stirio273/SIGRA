@@ -1,16 +1,24 @@
 using SIGRA.Controllers;
 using SIGRA.Data.Models;
 using SIGRA.Data.Repositories;
+using SIGRA.Domain;
 
 namespace SIGRA.Services;
 
 public class UtilisateurService : IUtilisateurService
 {
     private readonly IUtilisateurRepository _utilisateurRepository;
+    private readonly IRoleRepository _roleRepository;
+    private readonly ILogger<UtilisateurService> _logger;
 
-    public UtilisateurService(IUtilisateurRepository utilisateurRepository)
+    public UtilisateurService(
+        IUtilisateurRepository utilisateurRepository,
+        IRoleRepository roleRepository,
+        ILogger<UtilisateurService> logger)
     {
         _utilisateurRepository = utilisateurRepository;
+        _roleRepository = roleRepository;
+        _logger = logger;
     }
 
     public async Task<IReadOnlyList<Utilisateur>> GetActiveTechnicians()
@@ -72,5 +80,28 @@ public class UtilisateurService : IUtilisateurService
     {
         await _utilisateurRepository.DeleteAsync(id);
         return true;
+    }
+
+    public async Task<Result> ChangeRoleAsync(int id, int idRole, CancellationToken cancellationToken = default)
+    {
+        var utilisateur = await _utilisateurRepository.GetByIdAsync(id, cancellationToken);
+        if (utilisateur == null)
+            return Result.Failure($"Utilisateur {id} introuvable.", ErrorType.NotFound);
+
+        var role = await _roleRepository.GetByIdAsync(idRole, cancellationToken);
+        if (role == null)
+            return Result.Failure($"Rôle {idRole} introuvable.", ErrorType.Unprocessable);
+
+        if (utilisateur.IdRole == idRole)
+            return Result.Success();
+
+        var ancienRole = utilisateur.IdRole;
+        utilisateur.IdRole = idRole;
+        await _utilisateurRepository.UpdateAsync(utilisateur, cancellationToken);
+
+        _logger.LogInformation("Rôle de l'utilisateur {UserId} modifié de {OldRoleId} à {NewRoleId} ({RoleLibelle})",
+            id, ancienRole, idRole, role.Libelle);
+
+        return Result.Success();
     }
 }

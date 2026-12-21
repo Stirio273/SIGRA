@@ -54,6 +54,13 @@ public class UtilisateursController : ControllerBase
         return ok ? NoContent() : NotFound();
     }
 
+    [HttpPut("{id:int}/role")]
+    public async Task<IActionResult> ChangeRole(int id, ChangeUtilisateurRoleRequest req, CancellationToken cancellationToken)
+    {
+        var result = await _utilisateurService.ChangeRoleAsync(id, req.IdRole, cancellationToken);
+        return result.IsSuccess ? NoContent() : result.ToHttpResult();
+    }
+
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Delete(int id)
     {

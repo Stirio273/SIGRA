@@ -71,6 +71,7 @@ public class TicketContextProvider : ITicketContextProvider
             IdTicket = idTicket,
             Title = title,
             Description = description,
+            IdApplication = ticket.IdApplication,
             Application = ticket.IdApplicationNavigation != null ? ticket.IdApplicationNavigation.Libelle : null,
             Category = string.Empty,
             Priority = priority != null ? _sanitizer.Sanitize(priority) : null,

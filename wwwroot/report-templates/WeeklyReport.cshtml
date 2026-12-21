@@ -8,7 +8,12 @@
     <meta charset="utf-8" />
     <script src="chart.umd.min.js"></script>
     <style>
+        /* A4 (794px) minus the 20px left/right PDF margins: charts are sized at render time,
+           so the page must already have its printed width when Chart.js measures it */
         body {
+        box-sizing: border-box;
+        width: 754px;
+        margin: 0;
         font-family: 'Segoe UI', Arial, sans-serif;
         padding: 40px;
         color: #2d3748;
@@ -52,6 +57,7 @@
         }
 
         .chart-container {
+        position: relative;
         width: 100%;
         height: 280px;
         }
@@ -186,6 +192,7 @@
         const chartData = __CHART_DATA_JSON__;
 
         Chart.defaults.font.family = "'Segoe UI', Arial, sans-serif";
+        Chart.defaults.animation = false;
 
         new Chart(document.getElementById('priorityChart'), {
         type: 'bar',
@@ -197,7 +204,11 @@
         backgroundColor: '#2c5282'
         }]
         },
-        options: { responsive: true, maintainAspectRatio: false }
+        options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: { y: { beginAtZero: true, max: 100 } }
+        }
         });
 
         new Chart(document.getElementById('volumeChart'), {
@@ -223,7 +234,30 @@
         backgroundColor: ['#2f855a', '#c53030']
         }]
         },
-        options: { responsive: true, maintainAspectRatio: false }
+        options: { responsive: true, maintainAspectRatio: false },
+        plugins: [{
+        id: 'sliceCounts',
+        afterDatasetsDraw(chart) {
+        const { ctx } = chart;
+        const dataset = chart.data.datasets[0];
+        const total = dataset.data.reduce((sum, v) => sum + v, 0);
+        ctx.save();
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        chart.getDatasetMeta(0).data.forEach((arc, i) => {
+        const value = dataset.data[i];
+        if (!value) return;
+        const percent = (value * 100 / total).toLocaleString('fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+        const { x, y } = arc.tooltipPosition();
+        ctx.font = "bold 16px 'Segoe UI', Arial, sans-serif";
+        ctx.fillText(value, x, y - 9);
+        ctx.font = "13px 'Segoe UI', Arial, sans-serif";
+        ctx.fillText(percent + '%', x, y + 9);
+        });
+        ctx.restore();
+        }
+        }]
         });
 
         window.chartsReady = true;

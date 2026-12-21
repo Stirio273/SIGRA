@@ -34,7 +34,7 @@ public class CommentaireService : ICommentaireService
         return await _commentaireRepository.GetByTicketIdAsync(ticketId);
     }
 
-    public async Task<Commentaire> AddAsync(int ticketId, int idAuteur, string contenu)
+    public async Task<Commentaire> AddAsync(int ticketId, int idAuteur, string contenu, bool estNoteResolution = false)
     {
         var ticket = await _context.Tickets.FindAsync(ticketId);
         if (ticket == null)
@@ -48,6 +48,7 @@ public class CommentaireService : ICommentaireService
             IdTicket = ticketId,
             IdAuteur = idAuteur,
             Contenu = contenu.Trim(),
+            EstNoteResolution = estNoteResolution,
             DateCreation = DateTime.UtcNow
         };
 
@@ -58,6 +59,7 @@ public class CommentaireService : ICommentaireService
         // }
 
         await _commentaireRepository.AddAsync(commentaire);
+        await _context.Entry(commentaire).Reference(c => c.IdAuteurNavigation).LoadAsync();
         return commentaire;
     }
 }

@@ -38,7 +38,7 @@ public class ProvisioningClaimsTransformation : IClaimsTransformation
                 IdentifiantAd = samAccountName,
                 Nom = principal.Identity.Name,
                 Prenom = samAccountName,
-                Email = $"{samAccountName}@gmail.com",
+                Email = $"{samAccountName}@entreprise.com",
                 Actif = true,
                 DateSynchronisation = DateTime.UtcNow,
                 IdRole = defaultRole.IdRole,

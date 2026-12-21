@@ -300,7 +300,7 @@ public class TicketsController : ControllerBase
         if (currentUser == null)
             return Unauthorized();
 
-        var commentaire = await _commentaireService.AddAsync(id, currentUser.IdUtilisateur, req.Contenu);
+        var commentaire = await _commentaireService.AddAsync(id, currentUser.IdUtilisateur, req.Contenu, req.EstNoteResolution);
         return CreatedAtAction(nameof(GetComments), new { id = id }, ToCommentaireResponse(commentaire));
     }
 

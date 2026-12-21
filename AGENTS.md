@@ -574,6 +574,7 @@ There is **no generic `Result<T>`**. Do not add one casually — it would ripple
 | `BusinessHoursOptions` | `BusinessHours` | daily slots + working days |
 | `EmbeddingServiceOptions` | `EmbeddingService` | `BaseUrl`, `BatchSize`, `TimeoutSeconds` |
 | `MistralOptions` | `MistralOptions` | ⚠ property is `MISTRAL_API_KEY` (SCREAMING_CASE) |
+| `ReportScheduleOptions` | `ReportSchedule` | `SendDay` (`DayOfWeek` name), `SendTime` (`hh:mm:ss`, local time); consumed via `IOptionsMonitor<T>` |
 | `OllamaOptions` | — | ⚠ **never bound** in `Program.cs`; legacy |
 
 ---
@@ -649,7 +650,7 @@ builder.Services.AddHangfireServer();
 `Services/BackgroundServices/` — `BackgroundService` subclasses, `namespace SIGRA.Services` (not `.BackgroundServices`).
 
 - `ImapPollingService` — sync loop; interval from `Imap:PollingIntervalMinutes` (default 5, values ≤ 0 fall back to 5). The value is re-read on every cycle and the wait is woken by `IConfiguration.GetReloadToken()`, so editing `appsettings.json` takes effect without a restart (measured from the last sync).
-- `ReportBackgroundService` — weekly PDF, runs Monday 08:00, resolves scoped services via `IServiceScopeFactory`, uses a unique constraint on `rapports` as an anti-duplicate guard.
+- `ReportBackgroundService` — weekly PDF, runs on `ReportSchedule:SendDay` at `ReportSchedule:SendTime` (default Monday 08:00, server local time; a config reload re-plans the pending wait without a restart; an invalid `SendTime` falls back to 08:00), resolves scoped services via `IServiceScopeFactory`, uses a unique constraint on `rapports` as an anti-duplicate guard.
 
 ### SignalR
 
@@ -712,7 +713,7 @@ app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 ## 16. Configuration & secrets
 
-`appsettings.json` sections: `EmbeddingService`, `Storage`, `Smtp`, `BusinessHours`, `Imap` (incl. `Imap:GmailOAuth2`), `Logging`, `AllowedHosts`.
+`appsettings.json` sections: `EmbeddingService`, `Storage`, `Smtp`, `BusinessHours`, `ReportSchedule`, `Imap` (incl. `Imap:GmailOAuth2`), `Logging`, `AllowedHosts`.
 `appsettings.Development.json` adds: `MistralOptions`, `OllamaOptions`.
 
 **Not in the committed appsettings — supplied via user-secrets / environment:**

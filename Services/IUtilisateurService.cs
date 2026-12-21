@@ -1,5 +1,6 @@
 using SIGRA.Controllers;
 using SIGRA.Data.Models;
+using SIGRA.Domain;
 
 namespace SIGRA.Services;
 
@@ -12,4 +13,5 @@ public interface IUtilisateurService
     Task<IReadOnlyList<Utilisateur>> GetAllAsync();
     Task<bool> UpdateAsync(int id, UpdateUtilisateurRequest req);
     Task<bool> DeleteAsync(int id);
+    Task<Result> ChangeRoleAsync(int id, int idRole, CancellationToken cancellationToken = default);
 }

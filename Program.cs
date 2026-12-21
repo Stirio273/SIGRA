@@ -41,6 +41,8 @@ builder.Services.Configure<EmbeddingServiceOptions>(
     builder.Configuration.GetSection("EmbeddingService"));
 builder.Services.Configure<MistralOptions>(
     builder.Configuration.GetSection("MistralOptions"));
+builder.Services.Configure<ReportScheduleOptions>(
+    builder.Configuration.GetSection("ReportSchedule"));
 
 builder.Services.AddSignalR();
 
@@ -90,7 +92,8 @@ builder.Services.AddScoped<IStorageService, FileSystemStorageService>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
 builder.Services.AddScoped<IReportRepository, ReportRepository>();
 builder.Services.AddScoped<IReportService, ReportService>();
-builder.Services.AddScoped<IWeeklyReportBuilder, WeeklyReportBuilder>();
+builder.Services.AddScoped<IWeeklyReportBuilder, StaticWeeklyReportBuilder>();
+//builder.Services.AddScoped<IWeeklyReportBuilder, WeeklyReportBuilder>();
 // builder.Services.AddScoped<ChartGenerator>();
 // builder.Services.AddScoped<IPdfReportGenerator, PdfReportGenerator>();
 builder.Services.AddScoped<IEmailService, EmailService>();

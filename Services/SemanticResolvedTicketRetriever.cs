@@ -36,6 +36,7 @@ public sealed class SemanticResolvedTicketRetriever : IResolvedTicketKnowledgeRe
             .Where(t => t.IdStatut == (int)TicketStatus.Closed)
             .Where(t => t.IdApplication == request.Application.IdApplication)
             .Where(t => !t.ExclureConnaissancesIa)
+            .Where(t => t.DescriptionEmbedding != null)
             .Where(t => t.Commentaires.Any(c => c.EstNoteResolution && c.Contenu != null));
 
         if (request.ExcludeTicketId != 0)
@@ -72,7 +73,9 @@ public sealed class SemanticResolvedTicketRetriever : IResolvedTicketKnowledgeRe
                 Module = null,
                 Score = 1 - ticket.Distance,
                 Application = ticket.ApplicationName ?? "Indeterminée",
-                RootCauseConfidence = Enum.Parse<RootCauseConfidence>(ticket.CauseRacineIdentifie),
+                RootCauseConfidence = Enum.TryParse<RootCauseConfidence>(ticket.CauseRacineIdentifie, out var confidence)
+                    ? confidence
+                    : null,
                 RecurrenceCount = ticket.NombreRecurrence
             });
         }

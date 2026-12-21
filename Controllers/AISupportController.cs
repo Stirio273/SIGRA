@@ -34,11 +34,14 @@ public class AISupportController : ControllerBase
                 response.LimitationOrUncertainty
             );
 
-            return Ok(new { reply = condensed });
+            return Ok(new AskAIResponse(condensed, response.Sources.Select(ToSourceResponse).ToList()));
         }
         catch (System.Exception e)
         {
             return NotFound(e.Message);
         }
     }
+
+    private static AISourceResponse ToSourceResponse(AISourceReference s) => new(
+        s.SourceType, s.SourceId, s.Title, s.Excerpt, s.Url, s.RelevanceScore);
 }

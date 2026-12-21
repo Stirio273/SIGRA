@@ -39,6 +39,7 @@ public sealed class AiSupportOrchestrator : IAISupportOrchestrator
             // AllowedModules = request.PreferredKnowledgeDomains,
             Application = new Application
             {
+                IdApplication = ticket.IdApplication ?? 0,
                 Libelle = ticket.Application ?? ""
             },
             ExcludeTicketId = ticket.IdTicket,

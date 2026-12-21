@@ -37,6 +37,7 @@ public record JoursFerieResponse(int IdJourFerie, DateOnly Date, string Libelle)
 
 public record CreateUtilisateurRequest(string Email, int IdRole);
 public record UpdateUtilisateurRequest(string IdentifiantAd, string Nom, string Prenom, string Email, int IdRole, bool Actif, DateTime? DateDesactivation);
+public record ChangeUtilisateurRoleRequest(int IdRole);
 public record UtilisateurResponse(int IdUtilisateur, string IdentifiantAd, string Nom, string Prenom, string Email, bool Actif, DateTime? DateDesactivation, DateTime DateSynchronisation, Role Role, Guid UserGuid);
 public record TechnicienResponse(string Nom, string Prenom, string Email, Guid UserGuid);
 
@@ -221,11 +222,16 @@ public record TicketExportRow(
 public class CreateCommentRequest
 {
     public string Contenu { get; set; } = default!;
+    public bool EstNoteResolution { get; set; }
 }
 
 public record CommentaireResponse(int IdCommentaire, int IdTicket, int IdAuteur, string AuteurNom, string AuteurPrenom, string Contenu, DateTime DateCreation);
 
 public record AskAIRequest(string Message);
+
+public record AISourceResponse(string SourceType, string SourceId, string Title, string? Excerpt, string? Url, double? RelevanceScore);
+
+public record AskAIResponse(string Reply, IReadOnlyList<AISourceResponse> Sources);
 
 public sealed class AddAppDocumentForm
 {

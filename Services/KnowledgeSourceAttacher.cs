@@ -16,7 +16,8 @@ public sealed class KnowledgeSourceAttacher : ISourceAttacher
                SourceId = result.SourceId,
                Title = result.Title,
                Excerpt = Truncate(result.Content, 200),
-               RelevanceScore = result.Score
+               RelevanceScore = result.Score,
+               Url = result.SourceUrl
            })
            .ToList();
 

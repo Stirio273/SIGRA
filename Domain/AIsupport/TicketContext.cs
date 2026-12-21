@@ -8,6 +8,8 @@ public sealed class TicketContext
 
     public required string Description { get; init; }
 
+    public int? IdApplication { get; init; }
+
     public string? Application { get; init; }
 
     public bool EstDeveloppeInterne { get; init; }
