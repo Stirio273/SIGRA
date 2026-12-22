@@ -30,7 +30,7 @@ Core capabilities:
 | DB | PostgreSQL with `vector` and `unaccent` extensions, French full-text search (`to_tsvector('french', ...)`) |
 | Background jobs | Hangfire (PostgreSQL storage) |
 | Realtime | SignalR (`/hubs/notifications`) |
-| Auth | ASP.NET Core `Negotiate` (Kerberos/LDAP), `Fallback` + `Mock` schemes, `MockAuthenticationHandler` for dev |
+| Auth | JWT Bearer (`Microsoft.AspNetCore.Authentication.JwtBearer`), local passwords hashed with PBKDF2-SHA512, roles `Administrateur` / `Technicien` / `Consultant` |
 | LLM | Mistral (`MistralGenerationClient`), legacy Ollama client still present |
 | Embeddings | External HTTP microservice (`bge-m3`, 1024 dims) via typed `HttpClient` |
 | PDF | Playwright (Chromium) + RazorLight + ScottPlot |
@@ -43,7 +43,6 @@ Core capabilities:
 - `SIGRA.sql` — **authoritative database schema** (20 KB, hand-maintained). See §11.
 - `efcore.bat` — EF reverse-scaffolding script against the live DB. See §11.
 - `appsettings.json` / `appsettings.Development.json` — configuration (§9).
-- `krb5.conf` — Kerberos config for Negotiate auth.
 - `SIGRA.http` — minimal HTTP scratch file (only references `weatherforecast`).
 - `README.md` — 2-line project description.
 - `GMailOAuth2.md` — copy-pasted Google OAuth doc (not project-specific; ignore).
@@ -102,11 +101,9 @@ SIGRA/
 ├── SIGRA.sql                     # Authoritative schema (SQL-first)
 ├── efcore.bat                    # EF reverse-scaffolding
 ├── appsettings*.json
-├── krb5.conf
 ├── Controllers/                  # 18 controllers + API/DTO.cs + Helper/FileHelper.cs
 │   └── API/DTO.cs                # Request/Response records, PagedRequest/PagedResult
 ├── Services/                     # ~95 files: services, interfaces, extractors, clients
-│   ├── AD/                       # Active Directory claims transformation
 │   ├── BackgroundServices/       # ImapPollingService, ReportBackgroundService
 │   ├── Handlers/                 # Domain event handlers + dispatcher
 │   ├── Helper/                   # Static-ish helpers (Email, HTML/plain-text cleaners)
@@ -127,9 +124,8 @@ SIGRA/
 │   ├── Exceptions/               # NotFoundException, ValidationException
 │   ├── Options/                  # IOptions<T> payloads
 │   └── Rules/                    # SLA alert rules
-├── Middleware/                   # ExceptionHandlingMiddleware, AuthenticationMiddleware
+├── Middleware/                   # ExceptionHandlingMiddleware
 ├── Hubs/NotificationHub.cs       # SignalR
-├── Requirements/                 # AdUserRequirement (DEAD CODE — see §14)
 ├── Views/                        # WeeklyReportViewModel (Model.cs) + mapper
 ├── wwwroot/report-templates/     # RazorLight HTML templates + chart-theme.json
 └── publish/                      # build output, git-ignored
@@ -278,14 +274,19 @@ if (currentUser == null)
 
 Copy this shape when an action needs the current user.
 
-### Authorization
+### Authentication & Authorization
 
-`[Authorize]` appears on only **2 of 18** controllers. The global fallback policy in `Program.cs:181-190` does the real work:
+Authentication is **JWT Bearer** (`Microsoft.AspNetCore.Authentication.JwtBearer`):
 
-- Development → `RequireAuthenticatedUser()`
-- Production → `RequireAuthenticatedUser()` + `RequireRole(@"DEV\SIGRA-Autorises")`
+- `POST /api/authentication/login` (`[AllowAnonymous]`) accepts `{ email, motDePasse }` (email or `IdentifiantAd` as identifier) and returns `{ accessToken, expiresAt, userGuid, email, nom, prenom, role }`.
+- `POST /api/authentication/change-password` lets the authenticated user update their own password.
+- Tokens are signed with `Jwt:Key` (HS256) and validated against `Jwt:Issuer` / `Jwt:Audience`. Claims used: `sub` (user GUID), `email`, `name` (email, `User.Identity.Name`), `role` (role label), `id_utilisateur`.
+- `IPasswordHasher` stores passwords as `$pbkdf2-sha512$100000$salt$hash` in `utilisateurs.mot_de_passe_hash`.
+- SignalR accepts the JWT via `?access_token=` for `/hubs/notifications`.
 
-`[AllowAnonymous]` is used on `AuthenticationController` and `GmailAuthController`.
+`[Authorize]` appears on only **2 of 18** controllers. The global fallback policy in `Program.cs` requires an authenticated user with one of the three roles: `Administrateur`, `Technicien`, `Consultant`.
+
+`[AllowAnonymous]` is used on `AuthenticationController` (login/public) and `GmailAuthController`.
 
 ---
 
@@ -321,9 +322,8 @@ Inconsistent by historical accident; follow the file you are editing:
 
 | Lifetime | Used for |
 |---|---|
-| **Scoped** (default, ~90%) | all repositories, all CRUD services, `TextExtractionService`, `AppDocumentService`, `DocumentEmbeddingIndexer`, `DomainEventDispatcher` + handlers, `AiSupportOrchestrator`, `MistralGenerationClient` |
+| **Scoped** (default, ~90%) | all repositories, all CRUD services, `TextExtractionService`, `AppDocumentService`, `DocumentEmbeddingIndexer`, `DomainEventDispatcher` + handlers, `AiSupportOrchestrator`, `MistralGenerationClient`, `IUserAuthenticationService`, `IPasswordHasher`, `IJwtTokenService` |
 | **Singleton** | `InMemoryKnowledgeDocumentStore`, `TicketContentSanitizer`, `WeeklyReportViewModelMapper`, `WeeklyReportHtmlBuilder`, `PlaywrightPdfGenerationService`, `ImapMailService`, `ImapSyncService`, `GmailIdentityProvider` |
-| **Transient** | `ProvisioningClaimsTransformation` (`IClaimsTransformation`) |
 | Typed `HttpClient` | `AddHttpClient<IEmbeddingService, HttpEmbeddingService>()` |
 | Hosted service | `ImapPollingService`, `ReportBackgroundService` |
 
@@ -575,6 +575,7 @@ There is **no generic `Result<T>`**. Do not add one casually — it would ripple
 | `EmbeddingServiceOptions` | `EmbeddingService` | `BaseUrl`, `BatchSize`, `TimeoutSeconds` |
 | `MistralOptions` | `MistralOptions` | ⚠ property is `MISTRAL_API_KEY` (SCREAMING_CASE) |
 | `ReportScheduleOptions` | `ReportSchedule` | `SendDay` (`DayOfWeek` name), `SendTime` (`hh:mm:ss`, local time); consumed via `IOptionsMonitor<T>` |
+| `JwtOptions` | `Jwt` | `Issuer`, `Audience`, `ExpirationMinutes`, `Key` (secret via user-secrets; ≥ 32 bytes) |
 | `OllamaOptions` | — | ⚠ **never bound** in `Program.cs`; legacy |
 
 ---
@@ -713,7 +714,7 @@ app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 ## 16. Configuration & secrets
 
-`appsettings.json` sections: `EmbeddingService`, `Storage`, `Smtp`, `BusinessHours`, `ReportSchedule`, `Imap` (incl. `Imap:GmailOAuth2`), `Logging`, `AllowedHosts`.
+`appsettings.json` sections: `EmbeddingService`, `Storage`, `Smtp`, `BusinessHours`, `ReportSchedule`, `Jwt`, `Imap` (incl. `Imap:GmailOAuth2`), `Logging`, `AllowedHosts`.
 `appsettings.Development.json` adds: `MistralOptions`, `OllamaOptions`.
 
 **Not in the committed appsettings — supplied via user-secrets / environment:**
@@ -722,6 +723,7 @@ app.UseMiddleware<ExceptionHandlingMiddleware>();
 - `ConnectionStrings:HangfireConnection`
 - `Imap:GmailOAuth2:ClientId` / `ClientSecret`
 - `MistralOptions:MISTRAL_API_KEY`
+- `Jwt:Key` (min. 32 bytes; app refuses to start if missing/too short)
 
 **Rules:** never commit a secret; never log a secret; read secrets from `IConfiguration`/`IOptions`, never hard-code. The `UserSecretsId` is `ddb8a8ec-d3bb-4d6b-880c-40bd70b890c1` — use `dotnet user-secrets` for local secrets.
 
@@ -769,17 +771,16 @@ Read this before assuming the codebase is tidy — several of these are delibera
 | 2 | `Services/DTO.cs` and `Views/Model.cs` have **no namespace** (global namespace) | Referencing their types from a namespaced file works but is inconsistent. |
 | 3 | `Domain/Result.cs` imports `Microsoft.AspNetCore.Mvc` | Domain → ASP.NET coupling. Changing it means changing every `ToHttpResult()` call site. |
 | 4 | `Services/` and `Data/Repositories/` depend on `SIGRA.Controllers` for DTOs | This is why services `using SIGRA.Controllers;` for `PagedRequest`/`PagedResult<T>`. |
-| 5 | `Requirements/AdUserRequirement.cs` is **dead code** | Never registered in DI, never used in a policy. |
-| 6 | `Data/Enums/TicketCriticite.cs` and `Data/Models/TypesDemande.cs` (+ its commented-out repository) are unused | |
-| 7 | `OllamaOptions` is never bound in `Program.cs`; `OllamaGenerationClient` is unregistered | Legacy path superseded by Mistral. |
-| 8 | SignalR group name mismatch `user_{id}` vs `user-{id}` | Alerts never reach clients. |
-| 9 | `app.UseHangfireDashboard()` is exposed unconditionally | No auth, no environment guard. |
-| 10 | `MistralGenerationClient` is Scoped but consumes the default `HttpClient` | BaseAddress/timeout set manually in ctor. |
-| 11 | `Services/BasicTicketContextAssistant.cs` is ~100 % commented-out code | Dead file. |
-| 12 | `Microsoft.Playwright.MSTest` ships the whole MSTest platform into `publish/` for no reason | Could be removed from the csproj. |
-| 13 | `Role` labels are hard-coded string literals (`"Administrateur"`, `"Technicien"`) | No enum, no lookup table. |
-| 14 | `Data/AppDbContext.cs` is 828 lines of hand-tuned fluent config | Re-scaffolding destroys the tuning — see §11. |
-| 15 | Large blocks of commented-out code are left in place throughout | The codebase keeps alternatives commented rather than deleted. |
+| 5 | `Data/Enums/TicketCriticite.cs` and `Data/Models/TypesDemande.cs` (+ its commented-out repository) are unused | |
+| 6 | `OllamaOptions` is never bound in `Program.cs`; `OllamaGenerationClient` is unregistered | Legacy path superseded by Mistral. |
+| 7 | SignalR group name mismatch `user_{id}` vs `user-{id}` | Alerts never reach clients. |
+| 8 | `app.UseHangfireDashboard()` is exposed unconditionally | No auth, no environment guard. |
+| 9 | `MistralGenerationClient` is Scoped but consumes the default `HttpClient` | BaseAddress/timeout set manually in ctor. |
+| 10 | `Services/BasicTicketContextAssistant.cs` is ~100 % commented-out code | Dead file. |
+| 11 | `Microsoft.Playwright.MSTest` ships the whole MSTest platform into `publish/` for no reason | Could be removed from the csproj. |
+| 12 | `Role` labels are hard-coded string literals (`"Administrateur"`, `"Technicien"`, `"Consultant"`) | No enum, no lookup table. |
+| 13 | `Data/AppDbContext.cs` is 828 lines of hand-tuned fluent config | Re-scaffolding destroys the tuning — see §11. |
+| 14 | Large blocks of commented-out code are left in place throughout | The codebase keeps alternatives commented rather than deleted. |
 
 ---
 

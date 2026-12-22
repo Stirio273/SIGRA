@@ -15,6 +15,8 @@ public partial class Utilisateur
 
     public string Email { get; set; } = null!;
 
+    public string MotDePasseHash { get; set; } = null!;
+
     public bool Actif { get; set; }
 
     public DateTime? DateDesactivation { get; set; }

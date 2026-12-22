@@ -14,4 +14,5 @@ public interface IUtilisateurService
     Task<bool> UpdateAsync(int id, UpdateUtilisateurRequest req);
     Task<bool> DeleteAsync(int id);
     Task<Result> ChangeRoleAsync(int id, int idRole, CancellationToken cancellationToken = default);
+    Task<Result> ChangePasswordAsync(int id, string currentPassword, string newPassword, CancellationToken cancellationToken = default);
 }

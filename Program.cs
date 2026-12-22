@@ -1,8 +1,10 @@
+using System.Text;
 using Hangfire;
 using Hangfire.PostgreSql;
-using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
 using QuestPDF.Infrastructure;
 using SIGRA.Data;
 using SIGRA.Data.Enums;
@@ -25,6 +27,8 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(builder.Configuration["ConnectionStrings:DefaultConnection"], o => { o.MapEnum<OAuthProvider>("oauth_provider"); o.UseVector(); }));
 
 builder.Services.AddScoped<IUserAuthenticationService, UserAuthenticationService>();
+builder.Services.AddScoped<IPasswordHasher, PasswordHasher>();
+builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
 
 builder.Services.AddControllers();
 builder.Services.AddOpenApi();
@@ -43,6 +47,8 @@ builder.Services.Configure<MistralOptions>(
     builder.Configuration.GetSection("MistralOptions"));
 builder.Services.Configure<ReportScheduleOptions>(
     builder.Configuration.GetSection("ReportSchedule"));
+builder.Services.Configure<JwtOptions>(
+    builder.Configuration.GetSection("Jwt"));
 
 builder.Services.AddSignalR();
 
@@ -135,7 +141,6 @@ builder.Services.AddSingleton<IPdfReportGenerator, PlaywrightPdfGenerationServic
 builder.Services.AddSingleton<ImapMailService>();
 builder.Services.AddSingleton<ImapSyncService>();
 builder.Services.AddSingleton<IImapIdentityProvider, GmailIdentityProvider>();
-builder.Services.AddTransient<IClaimsTransformation, ProvisioningClaimsTransformation>();
 builder.Services.AddHostedService<ImapPollingService>();
 builder.Services.AddHostedService<ReportBackgroundService>();
 
@@ -154,44 +159,47 @@ builder.Services.AddCors(options =>
 
 builder.Services.AddDataProtection();
 
-builder.Services.AddAuthentication(options =>
-{
-    options.DefaultAuthenticateScheme = "Fallback";
-    options.DefaultChallengeScheme = "Fallback";
-})
-.AddScheme<FallbackAuthenticationOptions, FallbackAuthenticationHandler>("Fallback", options =>
-{
-})
-.AddNegotiate(options =>
-{
-    if (!builder.Environment.IsDevelopment())
+var jwtOptions = builder.Configuration.GetSection("Jwt").Get<JwtOptions>()
+    ?? throw new InvalidOperationException("La section de configuration 'Jwt' est manquante.");
+if (string.IsNullOrWhiteSpace(jwtOptions.Key) || Encoding.UTF8.GetByteCount(jwtOptions.Key) < 32)
+    throw new InvalidOperationException("La clé de signature 'Jwt:Key' doit contenir au moins 32 octets.");
+
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
     {
-        options.EnableLdap(ldapSettings =>
+        options.MapInboundClaims = false;
+        options.TokenValidationParameters = new TokenValidationParameters
         {
-            ldapSettings.Domain = "dev.local";
-        });
-    }
-})
-.AddScheme<MockAuthenticationOptions, MockAuthenticationHandler>("Mock", options =>
-{
-    options.HeaderName = "X-Mock-User";
-});
+            ValidateIssuer = true,
+            ValidIssuer = jwtOptions.Issuer,
+            ValidateAudience = true,
+            ValidAudience = jwtOptions.Audience,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtOptions.Key)),
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.Zero,
+            NameClaimType = "name",
+            RoleClaimType = "role"
+        };
+        options.Events = new JwtBearerEvents
+        {
+            OnMessageReceived = context =>
+            {
+                var accessToken = context.Request.Query["access_token"];
+                var path = context.HttpContext.Request.Path;
+                if (!string.IsNullOrEmpty(accessToken) && path.StartsWithSegments("/hubs/notifications"))
+                    context.Token = accessToken;
+                return Task.CompletedTask;
+            }
+        };
+    });
 
 builder.Services.AddAuthorization(options =>
 {
-    if (builder.Environment.IsDevelopment())
-    {
-        options.FallbackPolicy = new AuthorizationPolicyBuilder()
-            .RequireAuthenticatedUser()
-            .Build();
-    }
-    else
-    {
-        options.FallbackPolicy = new AuthorizationPolicyBuilder()
-            .RequireAuthenticatedUser()
-            .RequireRole(@"DEV\SIGRA-Autorises")
-            .Build();
-    }
+    options.FallbackPolicy = new AuthorizationPolicyBuilder()
+        .RequireAuthenticatedUser()
+        .RequireRole("Administrateur", "Technicien", "Consultant")
+        .Build();
 });
 
 var app = builder.Build();
@@ -235,7 +243,6 @@ app.UseStaticFiles();
 app.UseHttpsRedirection();
 
 app.UseAuthentication();
-// app.UseAuthorizedUserMiddleware();
 app.UseAuthorization();
 
 app.MapGet("/whoami", (HttpContext ctx) => Results.Ok(new

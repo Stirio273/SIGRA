@@ -35,7 +35,11 @@ public record CreateJoursFerieRequest(DateOnly Date, string Libelle);
 public record UpdateJoursFerieRequest(DateOnly Date, string Libelle);
 public record JoursFerieResponse(int IdJourFerie, DateOnly Date, string Libelle);
 
-public record CreateUtilisateurRequest(string Email, int IdRole);
+public record LoginRequest(string Email, string Password);
+public record LoginResponse(string AccessToken, DateTime ExpiresAt, Guid UserGuid, string Email, string Nom, string Prenom, string Role);
+public record ChangePasswordRequest(string MotDePasseActuel, string NouveauMotDePasse);
+
+public record CreateUtilisateurRequest(string Email, int IdRole, string MotDePasse);
 public record UpdateUtilisateurRequest(string IdentifiantAd, string Nom, string Prenom, string Email, int IdRole, bool Actif, DateTime? DateDesactivation);
 public record ChangeUtilisateurRoleRequest(int IdRole);
 public record UtilisateurResponse(int IdUtilisateur, string IdentifiantAd, string Nom, string Prenom, string Email, bool Actif, DateTime? DateDesactivation, DateTime DateSynchronisation, Role Role, Guid UserGuid);

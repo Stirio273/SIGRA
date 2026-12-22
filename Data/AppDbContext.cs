@@ -45,8 +45,6 @@ public partial class AppDbContext : DbContext
 
     public virtual DbSet<Reassignation> Reassignations { get; set; }
 
-    public virtual DbSet<ReglesCriticite> ReglesCriticites { get; set; }
-
     public virtual DbSet<Rejet> Rejets { get; set; }
 
     public virtual DbSet<Role> Roles { get; set; }
@@ -512,27 +510,6 @@ public partial class AppDbContext : DbContext
                 .HasConstraintName("reassignations_id_ticket_fkey");
         });
 
-        modelBuilder.Entity<ReglesCriticite>(entity =>
-        {
-            entity.HasKey(e => e.IdRegleCriticite).HasName("regles_criticite_pkey");
-
-            entity.ToTable("regles_criticite");
-
-            entity.Property(e => e.IdRegleCriticite).HasColumnName("id_regle_criticite");
-            entity.Property(e => e.IdCriticite).HasColumnName("id_criticite");
-            entity.Property(e => e.IdCs).HasColumnName("id_cs");
-
-            entity.HasOne(d => d.IdCriticiteNavigation).WithMany(p => p.ReglesCriticites)
-                .HasForeignKey(d => d.IdCriticite)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("regles_criticite_id_criticite_fkey");
-
-            entity.HasOne(d => d.IdCsNavigation).WithMany(p => p.ReglesCriticites)
-                .HasForeignKey(d => d.IdCs)
-                .OnDelete(DeleteBehavior.ClientSetNull)
-                .HasConstraintName("regles_criticite_id_cs_fkey");
-        });
-
         modelBuilder.Entity<Rejet>(entity =>
         {
             entity.HasKey(e => e.IdRejet).HasName("rejets_pkey");
@@ -631,44 +608,6 @@ public partial class AppDbContext : DbContext
             entity.Property(e => e.Libelle)
                 .HasMaxLength(50)
                 .HasColumnName("libelle");
-
-            entity.HasMany(d => d.IdStatutDestinations).WithMany(p => p.IdStatutOrigines)
-                .UsingEntity<Dictionary<string, object>>(
-                    "TransitionsAutorisee",
-                    r => r.HasOne<Statut>().WithMany()
-                        .HasForeignKey("IdStatutDestination")
-                        .OnDelete(DeleteBehavior.ClientSetNull)
-                        .HasConstraintName("transitions_autorisees_id_statut_destination_fkey"),
-                    l => l.HasOne<Statut>().WithMany()
-                        .HasForeignKey("IdStatutOrigine")
-                        .OnDelete(DeleteBehavior.ClientSetNull)
-                        .HasConstraintName("transitions_autorisees_id_statut_origine_fkey"),
-                    j =>
-                    {
-                        j.HasKey("IdStatutOrigine", "IdStatutDestination").HasName("transitions_autorisees_pkey");
-                        j.ToTable("transitions_autorisees");
-                        j.IndexerProperty<int>("IdStatutOrigine").HasColumnName("id_statut_origine");
-                        j.IndexerProperty<int>("IdStatutDestination").HasColumnName("id_statut_destination");
-                    });
-
-            entity.HasMany(d => d.IdStatutOrigines).WithMany(p => p.IdStatutDestinations)
-                .UsingEntity<Dictionary<string, object>>(
-                    "TransitionsAutorisee",
-                    r => r.HasOne<Statut>().WithMany()
-                        .HasForeignKey("IdStatutOrigine")
-                        .OnDelete(DeleteBehavior.ClientSetNull)
-                        .HasConstraintName("transitions_autorisees_id_statut_origine_fkey"),
-                    l => l.HasOne<Statut>().WithMany()
-                        .HasForeignKey("IdStatutDestination")
-                        .OnDelete(DeleteBehavior.ClientSetNull)
-                        .HasConstraintName("transitions_autorisees_id_statut_destination_fkey"),
-                    j =>
-                    {
-                        j.HasKey("IdStatutOrigine", "IdStatutDestination").HasName("transitions_autorisees_pkey");
-                        j.ToTable("transitions_autorisees");
-                        j.IndexerProperty<int>("IdStatutOrigine").HasColumnName("id_statut_origine");
-                        j.IndexerProperty<int>("IdStatutDestination").HasColumnName("id_statut_destination");
-                    });
         });
 
         modelBuilder.Entity<Ticket>(entity =>
@@ -804,6 +743,9 @@ public partial class AppDbContext : DbContext
             entity.Property(e => e.IdentifiantAd)
                 .HasMaxLength(100)
                 .HasColumnName("identifiant_ad");
+            entity.Property(e => e.MotDePasseHash)
+                .HasMaxLength(255)
+                .HasColumnName("mot_de_passe_hash");
             entity.Property(e => e.Nom)
                 .HasMaxLength(100)
                 .HasColumnName("nom");

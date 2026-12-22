@@ -19,6 +19,7 @@ CREATE TABLE utilisateurs (
     nom                 VARCHAR(100) NOT NULL,
     prenom              VARCHAR(100) NOT NULL,
     email               VARCHAR(255) NOT NULL UNIQUE,
+    mot_de_passe_hash   VARCHAR(255) NOT NULL,
     actif               BOOLEAN NOT NULL DEFAULT TRUE,
     date_desactivation  TIMESTAMPTZ,
     date_synchronisation TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -438,11 +439,12 @@ INSERT INTO classes_service (code, libelle, duree_sla) VALUES ('CS1', 'CS1', 2) 
 
 INSERT INTO roles (libelle) VALUES ('Administrateur'), ('Technicien'), ('Consultant');
 
-INSERT INTO utilisateurs (identifiant_ad, nom, prenom, email, id_role) VALUES
-    ('ADMIN01', 'Admin', 'Système', 'admin@entreprise.com', 1),
-    ('TECH01', 'Dupont', 'Jean', 'jean.dupont@entreprise.com', 2),
-    ('TECH02', 'Martin', 'Marie', 'marie.martin@entreprise.com', 2),
-    ('CONS01', 'Bernard', 'Pierre', 'pierre.bernard@entreprise.com', 3);
+-- Mot de passe initial des comptes de démonstration : Sigra@2026
+INSERT INTO utilisateurs (identifiant_ad, nom, prenom, email, mot_de_passe_hash, id_role) VALUES
+    ('ADMIN01', 'Admin', 'Système', 'admin@entreprise.com', '$pbkdf2-sha512$100000$SdpkH9ZCAX1X4UeUUSsPbg==$o70f3vNRfupdRslAJeEnjrlTf166EJ9XpdEaNdogNNY=', 1),
+    ('TECH01', 'Dupont', 'Jean', 'jean.dupont@entreprise.com', '$pbkdf2-sha512$100000$zc+0c0FS/vxT/W72C+dKjw==$dy3BjapRI5JzWTnPSw2Xj0NleP/7WNyV5X1vKstflnM=', 2),
+    ('TECH02', 'Martin', 'Marie', 'marie.martin@entreprise.com', '$pbkdf2-sha512$100000$ti8yR4qi3aaz6H82zh4H9A==$n46uwLUvqi75cuVERoNBP4KDVwtNW5nHP0Q5jYD2Ap0=', 2),
+    ('CONS01', 'Bernard', 'Pierre', 'pierre.bernard@entreprise.com', '$pbkdf2-sha512$100000$ceDnGIiSTFgaV6Z9cklKFg==$UqyYGSncZE8g6+0Fwlbp53tFy0fSj1Y5gp4tqvHQEfE=', 3);
 
 -- INSERT INTO types_demande (libelle) VALUES ('Réclamation'), ('Demande');
 

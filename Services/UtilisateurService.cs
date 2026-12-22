@@ -2,6 +2,7 @@ using SIGRA.Controllers;
 using SIGRA.Data.Models;
 using SIGRA.Data.Repositories;
 using SIGRA.Domain;
+using SIGRA.Domain.Exceptions;
 
 namespace SIGRA.Services;
 
@@ -9,15 +10,18 @@ public class UtilisateurService : IUtilisateurService
 {
     private readonly IUtilisateurRepository _utilisateurRepository;
     private readonly IRoleRepository _roleRepository;
+    private readonly IPasswordHasher _passwordHasher;
     private readonly ILogger<UtilisateurService> _logger;
 
     public UtilisateurService(
         IUtilisateurRepository utilisateurRepository,
         IRoleRepository roleRepository,
+        IPasswordHasher passwordHasher,
         ILogger<UtilisateurService> logger)
     {
         _utilisateurRepository = utilisateurRepository;
         _roleRepository = roleRepository;
+        _passwordHasher = passwordHasher;
         _logger = logger;
     }
 
@@ -28,12 +32,20 @@ public class UtilisateurService : IUtilisateurService
 
     public async Task<Utilisateur> CreateAsync(CreateUtilisateurRequest req)
     {
+        if (string.IsNullOrWhiteSpace(req.Email))
+            throw new ValidationException("L'email est requis.");
+
+        if (string.IsNullOrWhiteSpace(req.MotDePasse) || req.MotDePasse.Length < 8)
+            throw new ValidationException("Le mot de passe doit contenir au moins 8 caractères.");
+
+        var email = req.Email.Trim();
         var utilisateur = new Utilisateur
         {
-            IdentifiantAd = "",
+            IdentifiantAd = email,
             Nom = "",
             Prenom = "",
-            Email = req.Email,
+            Email = email,
+            MotDePasseHash = _passwordHasher.Hash(req.MotDePasse),
             IdRole = req.IdRole,
             Actif = true,
             DateSynchronisation = DateTime.UtcNow
@@ -101,6 +113,29 @@ public class UtilisateurService : IUtilisateurService
 
         _logger.LogInformation("Rôle de l'utilisateur {UserId} modifié de {OldRoleId} à {NewRoleId} ({RoleLibelle})",
             id, ancienRole, idRole, role.Libelle);
+
+        return Result.Success();
+    }
+
+    public async Task<Result> ChangePasswordAsync(int id, string currentPassword, string newPassword, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrEmpty(currentPassword))
+            return Result.Failure("Le mot de passe actuel est requis.", ErrorType.BadRequest);
+
+        if (string.IsNullOrWhiteSpace(newPassword) || newPassword.Length < 8)
+            return Result.Failure("Le nouveau mot de passe doit contenir au moins 8 caractères.", ErrorType.BadRequest);
+
+        var utilisateur = await _utilisateurRepository.GetByIdAsync(id, cancellationToken);
+        if (utilisateur == null)
+            return Result.Failure($"Utilisateur {id} introuvable.", ErrorType.NotFound);
+
+        if (!_passwordHasher.Verify(currentPassword, utilisateur.MotDePasseHash))
+            return Result.Failure("Mot de passe actuel incorrect.", ErrorType.BadRequest);
+
+        utilisateur.MotDePasseHash = _passwordHasher.Hash(newPassword);
+        await _utilisateurRepository.UpdateAsync(utilisateur, cancellationToken);
+
+        _logger.LogInformation("Mot de passe de l'utilisateur {UserId} modifié.", id);
 
         return Result.Success();
     }
